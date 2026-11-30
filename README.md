@@ -1,0 +1,100 @@
+# 奶蛙疯宠 Naiwa Magic Pet
+
+一只会跟着你敲键盘、点鼠标，随时可能笑到失控的 Windows 桌宠。窗口全透明、无边框、不抢焦点，输入只驱动动画，不记录、不上传。
+
+<img src="screenshots/01-idle.png" width="240" alt="待机"> <img src="screenshots/02-rage.png" width="240" alt="暴走"> <img src="screenshots/03-laugh.png" width="240" alt="狂笑">
+
+## 一句话安装（交给 AI 助手）
+
+对豆包、Cursor、Claude 等能执行命令的助手说：
+
+> 帮我安装 GitHub 上 xjsbx8 的 NaiwaMagicPet
+
+助手会按 [`AGENTS.md`](AGENTS.md) 的流程把程序装到 `D:\app\NaiwaMagicPet`（无 D 盘则装到 `%LOCALAPPDATA%\NaiwaMagicPet`），创建桌面与开始菜单快捷方式并启动。
+
+也可以自己跑一行（Windows PowerShell，无需管理员、无需 Node）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/xjsbx8/NaiwaMagicPet/main/install.ps1 | iex"
+```
+
+指定目录、装完不启动：
+
+```powershell
+.\install.ps1 -InstallDir "D:\app\NaiwaMagicPet" -NoLaunch
+```
+
+卸载：
+
+```powershell
+.\install.ps1 -Uninstall
+```
+
+`install.ps1` 只做四件事：从本仓库 Release 下载便携版、校验 SHA256、复制到安装目录、建快捷方式并启动。全程可读，不写注册表、不装服务。
+
+## 直接用安装包
+
+到 [Releases](https://github.com/xjsbx8/NaiwaMagicPet/releases) 下载 `Naiwa-Magic-Pet-1.2.0-Windows-x64.exe`，双击即用，退出走托盘菜单「退出奶蛙」。
+
+安装包没有商业代码签名，Windows 首次运行可能弹 SmartScreen，选「更多信息 → 仍要运行」。只运行自己构建或可信来源的文件。
+
+## 玩法
+
+| 操作 | 效果 |
+| --- | --- |
+| 打字 | 手脚朝对应键帽伸，迷你键盘跟着亮，头顶只留最近 6 个按键气泡 |
+| 点击鼠标 | 起身抱肚仰头狂笑，播放原版透明视频与音轨 |
+| 1.2 秒内敲满 8 次 | 约 3.2 秒暴走：狂笑循环、彩虹残影、笑声粒子、随机怪话 |
+| 双击奶蛙 | 直接进入暴走 |
+| 拖动 | 移动位置并记住 |
+| 右键奶蛙 / 托盘图标 | 动作模式（手 / 脚 / 手脚一起）、75%–150% 缩放、静音、置顶、鼠标穿透 |
+| `Ctrl+Alt+J` | 立即发疯 |
+| `Ctrl+Alt+P` | 暂停监听并隐藏，再按恢复 |
+
+## 从源码运行
+
+Windows 10/11 x64 + Node.js 22 LTS。
+
+```powershell
+npm install
+npm start
+```
+
+或双击 `启动桌宠.bat`。开发预览（不挂全局监听，只在窗口内模拟输入）：
+
+```powershell
+npm run demo
+```
+
+## 构建与测试
+
+```powershell
+npm test        # 12 项逻辑测试
+npm run check   # 语法检查
+npm run test:ui # 真实 Electron 窗口自动化 + 三张透明通道截图
+npm run dist:win
+```
+
+国内网络下载 Electron 超时可先设镜像：
+
+```powershell
+$env:ELECTRON_MIRROR="https://npmmirror.com/mirrors/electron/"
+$env:ELECTRON_BUILDER_BINARIES_MIRROR="https://npmmirror.com/mirrors/electron-builder-binaries/"
+npm run dist:win
+```
+
+## 隐私与安全边界
+
+- 键鼠事件只用于当帧动画，最近按键仅存内存，不写日志、不上传、不读剪贴板。
+- 配置只存缩放、位置、声音、动作模式。
+- 不拦截、不修改、不注入输入。
+- 输密码、验证码或共享屏幕前，按 `Ctrl+Alt+P` 暂停，屏幕气泡会立即清空。
+- Windows 权限隔离会让全局监听收不到更高权限进程的输入，请保持两者同级权限。
+
+## 素材与许可
+
+代码以 **GPL-3.0-only** 发布，见 [`LICENSE`](LICENSE)。
+
+角色素材（`assets/original-body.webp`、`original-blink.webp`、`original-arm-relaxed.webp`、`original-arm-reach.webp`、`original-laugh.webm`）取自奶蛙桌宠 4.7.7 官方安装包，仅用于本参考实现，**权利归原权利人，不随本项目 GPL 授权转移**。动画代码为独立实现，没有整体复制原版前端程序。这是非官方、非商业的粉丝向项目，与奶蛙品牌方无关。详见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
+
+输入驱动结构参考 [BongoCat](https://github.com/ayangweb/BongoCat) 思路，全局输入依赖 [uiohook-napi](https://github.com/SnosMe/uiohook-napi)（MIT）与 [libuiohook](https://github.com/kwhat/libuiohook)（GPL/LGPL），许可文本在 `licenses/`。

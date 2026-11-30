@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>奶蛙疯宠</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="app" class="app mode-both" aria-label="奶蛙疯宠，拖动移动，双击暴走，右键设置">
+    <div id="rageHalo" class="rage-halo" aria-hidden="true"></div>
+    <div id="keyStream" class="key-stream" aria-label="最近按键"></div>
+    <div id="speech" class="speech">挂机会变呆，双击我会发疯</div>
+    <div id="comboBadge" class="combo-badge">手速 × <strong id="comboCount">0</strong></div>
+    <div id="partyTitle" class="party-title" aria-hidden="true">笑 不 活 了</div>
+
+    <nav class="toolbar" aria-label="桌宠快捷操作">
+      <button id="partyButton" type="button" title="立刻发癫（Ctrl+Alt+J）">😂</button>
+      <button id="soundButton" type="button" title="开关音效">🔊</button>
+      <button id="pauseButton" type="button" title="暂停监听并隐藏（Ctrl+Alt+P）">⏸</button>
+      <button id="menuButton" type="button" title="更多设置">☰</button>
+    </nav>
+
+    <section id="petStage" class="pet-stage">
+      <div id="characterRig" class="character-rig">
+        <canvas id="characterPose" class="character-pose pose-idle" width="1200" height="1120" role="img" aria-label="原版黄色奶蛙分层形象，小绿眼、奶白肚皮，可用手脚敲击键盘并抱肚狂笑"></canvas>
+        <canvas id="characterFront" class="character-front" width="1200" height="1120" aria-hidden="true"></canvas>
+      </div>
+      <div id="faceHit" class="face-hit" aria-hidden="true"></div>
+
+      <svg id="petSvg" viewBox="0 0 600 560" aria-hidden="true">
+        <defs>
+          <linearGradient id="keyboardBody" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#698779"/>
+            <stop offset="100%" stop-color="#314e45"/>
+          </linearGradient>
+          <filter id="softShadow" x="-30%" y="-30%" width="160%" height="180%">
+            <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#172b20" flood-opacity=".26"/>
+          </filter>
+          <filter id="rageGlow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="5" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+
+        <ellipse id="groundShadow" class="ground-shadow" cx="302" cy="514" rx="228" ry="22" fill="#16241b" opacity=".18"/>
+
+        <g id="speedLines" class="speed-lines" stroke="#fff178" stroke-width="9" stroke-linecap="round" opacity="0">
+          <path d="M91 227 35 203"/><path d="M91 271 24 274"/><path d="M110 319 55 350"/>
+          <path d="M505 216 563 184"/><path d="M515 267 580 260"/><path d="M493 321 552 352"/>
+        </g>
+
+        <g id="keyboard" class="keyboard" transform="translate(137 411) scale(.905 .98) rotate(-4.5 201 46.5)" filter="url(#softShadow)">
+          <path d="M8 0 H386 L402 93 H0Z" fill="url(#keyboardBody)" stroke="#2c443a" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M15 10 H379" stroke="#a9c1a9" stroke-width="3" opacity=".65"/>
+          <g id="keyboardKeys"></g>
+          <rect x="137" y="79" width="123" height="10" rx="4" fill="#d8dec0" stroke="#8e9c85" stroke-width="2" data-key="Space" class="mini-key space-key"/>
+          <circle id="keyboardLed" cx="375" cy="79" r="5" fill="#b8ff72"/>
+        </g>
+
+        <g id="mouseProp" class="mouse-prop" transform="translate(80 415) scale(.9)" filter="url(#softShadow)">
+          <path d="M29 0 C52 0 63 23 59 53 C56 75 43 85 25 81 C5 77 -3 59 1 33 C4 12 13 0 29 0Z" fill="#68887b" stroke="#314d42" stroke-width="5"/>
+          <path d="M30 3 28 37" stroke="#334d42" stroke-width="3"/>
+          <rect id="mouseButton" x="23" y="10" width="12" height="24" rx="6" fill="#c4d6b8"/>
+          <circle id="mouseLed" cx="29" cy="60" r="5" fill="#b6ff6e" opacity=".3"/>
+        </g>
+
+        <g class="headband" opacity="0">
+          <path d="M205 120 Q300 78 395 120" fill="none" stroke="#ff4d65" stroke-width="15"/>
+          <path d="M390 113 450 84 425 139Z" fill="#ff4d65"/>
+          <text x="300" y="112" text-anchor="middle" font-size="25" font-weight="900" fill="#fff">卷</text>
+        </g>
+      </svg>
+    </section>
+
+    <div id="particleLayer" class="particle-layer" aria-hidden="true"></div>
+    <div id="status" class="status">正在唤醒奶蛙…</div>
+  </main>
+
+  <script src="shared.js"></script>
+  <script src="original-naiwa.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>

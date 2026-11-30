@@ -1,0 +1,58 @@
+{
+  "name": "naiwa-magic-pet",
+  "version": "1.2.0",
+  "private": true,
+  "description": "会跟键盘、鼠标一起发癫的本地 Windows 奶蛙桌宠",
+  "main": "src/main.cjs",
+  "author": "Naiwa Magic Pet contributors",
+  "license": "GPL-3.0-only",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "start": "electron .",
+    "demo": "electron . --demo",
+    "test": "node --test tests/*.test.cjs",
+    "test:ui": "electron scripts/ui-smoke.cjs --demo",
+    "check": "node --check src/main.cjs && node --check src/preload.cjs && node --check src/renderer.js && node --check src/original-naiwa.js && node --check src/shared.js && node --check src/input.cjs && node --check src/settings.cjs",
+    "pack": "electron-builder --dir",
+    "dist:win": "electron-builder --win portable --x64"
+  },
+  "dependencies": {
+    "uiohook-napi": "1.5.5"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "fun.naiwa.magicpet",
+    "productName": "奶蛙疯宠",
+    "copyright": "Copyright © 2026 Naiwa Magic Pet contributors",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "licenses/**/*",
+      "README.md",
+      "LICENSE",
+      "THIRD_PARTY_NOTICES.md"
+    ],
+    "asarUnpack": [
+      "node_modules/uiohook-napi/**/*"
+    ],
+    "npmRebuild": false,
+    "win": {
+      "icon": "assets/icon.png",
+      "target": [
+        "portable"
+      ]
+    },
+    "portable": {
+      "artifactName": "Naiwa-Magic-Pet-${version}-Windows-x64.exe",
+      "requestExecutionLevel": "user"
+    }
+  }
+}
