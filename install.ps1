@@ -28,6 +28,29 @@ function Write-Step($msg) { Write-Host "==> $msg" -ForegroundColor Cyan }
 function Write-Ok($msg)   { Write-Host " OK $msg" -ForegroundColor Green }
 function Write-Warn2($msg){ Write-Host " !! $msg" -ForegroundColor Yellow }
 
+# 大文件下载：优先 curl（支持断点与重试），失败再用 Invoke-WebRequest 重试三次
+function Get-AssetFile($url, $out) {
+  $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
+  if ($curl) {
+    if (Test-Path $out) { Remove-Item $out -Force -ErrorAction SilentlyContinue }
+    & $curl.Source -fL -sS --retry 5 --retry-delay 2 --retry-all-errors --connect-timeout 20 --max-time 2400 -o $out $url
+    if ($LASTEXITCODE -eq 0 -and (Test-Path $out) -and (Get-Item $out).Length -gt 0) { return $true }
+    Write-Warn2 ("curl 下载失败，退出码 {0}" -f $LASTEXITCODE)
+    Remove-Item $out -Force -ErrorAction SilentlyContinue
+  }
+  for ($i = 1; $i -le 3; $i++) {
+    try {
+      Invoke-WebRequest -Uri $url -OutFile $out -UseBasicParsing
+      if ((Test-Path $out) -and (Get-Item $out).Length -gt 0) { return $true }
+    } catch {
+      Write-Warn2 ("第 {0} 次下载失败：{1}" -f $i, $_.Exception.Message)
+      Remove-Item $out -Force -ErrorAction SilentlyContinue
+      Start-Sleep -Seconds (2 * $i)
+    }
+  }
+  return $false
+}
+
 if (-not $InstallDir) {
   if (Test-Path "D:\") { $InstallDir = "D:\app\NaiwaMagicPet" }
   else { $InstallDir = Join-Path $env:LOCALAPPDATA "NaiwaMagicPet" }
@@ -76,18 +99,16 @@ if ($LocalPackage) {
   Write-Step "使用本地安装包 $pkg"
 } else {
   $tmpZip = Join-Path $env:TEMP "naiwa-$Version-unpacked.zip"
+  $tmpExe = Join-Path $env:TEMP "naiwa-$Version-portable.exe"
   Write-Step "下载目录版 $zipName"
-  try {
-    Invoke-WebRequest -Uri "$baseUrl/$zipName" -OutFile $tmpZip -UseBasicParsing
+  if (Get-AssetFile "$baseUrl/$zipName" $tmpZip) {
     $pkg = $tmpZip; $isZip = $true
-  } catch {
+  } else {
     Write-Warn2 "目录版下载失败，改用单文件便携版"
-    $tmpExe = Join-Path $env:TEMP "naiwa-$Version-portable.exe"
-    try {
-      Invoke-WebRequest -Uri "$baseUrl/$portName" -OutFile $tmpExe -UseBasicParsing
+    if (Get-AssetFile "$baseUrl/$portName" $tmpExe) {
       $pkg = $tmpExe; $isZip = $false
-    } catch {
-      throw "下载失败：$($_.Exception.Message)`n可手动到 https://github.com/$Repo/releases 下载安装包"
+    } else {
+      throw "安装包下载失败。可手动到 https://github.com/$Repo/releases 下载后，用 -LocalPackage 指定文件安装。"
     }
   }
 }
@@ -96,15 +117,12 @@ Write-Ok ("安装包 {0:N1} MB" -f ((Get-Item $pkg).Length / 1MB))
 # 校验 SHA256（在线安装且发布页提供 checksums.txt 时生效）
 if (-not $LocalPackage) {
   $pkgName = if ($isZip) { $zipName } else { $portName }
-  $sumTxt = $null
-  try {
-    $sumTxt = (Invoke-WebRequest -Uri "$baseUrl/checksums.txt" -UseBasicParsing).Content
-    if ($sumTxt -is [byte[]]) { $sumTxt = [Text.Encoding]::UTF8.GetString($sumTxt) }
-  } catch { $sumTxt = $null }
+  $sumFile = Join-Path $env:TEMP "naiwa-$Version-checksums.txt"
   $expected = $null
-  if ($sumTxt) {
-    $line = ($sumTxt -split "`n") | Where-Object { $_ -match [regex]::Escape($pkgName) } | Select-Object -First 1
+  if (Get-AssetFile "$baseUrl/checksums.txt" $sumFile) {
+    $line = (Get-Content -Path $sumFile -Encoding UTF8) | Where-Object { $_ -match [regex]::Escape($pkgName) } | Select-Object -First 1
     if ($line) { $expected = ($line.Trim() -split '\s+')[0].ToLower() }
+    Remove-Item $sumFile -Force -ErrorAction SilentlyContinue
   }
   if ($expected) {
     $actual = (Get-FileHash -Path $pkg -Algorithm SHA256).Hash.ToLower()
