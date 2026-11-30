@@ -9,6 +9,7 @@
     powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall
 
   默认优先安装目录版（解包到安装目录，启动快）；取不到压缩包时退回单文件便携版。
+  注意：脚本带 param() 声明，不能用 `irm ... | iex` 执行，需先落盘再运行。
 #>
 param(
   [string]$InstallDir,
@@ -28,27 +29,44 @@ function Write-Step($msg) { Write-Host "==> $msg" -ForegroundColor Cyan }
 function Write-Ok($msg)   { Write-Host " OK $msg" -ForegroundColor Green }
 function Write-Warn2($msg){ Write-Host " !! $msg" -ForegroundColor Yellow }
 
-# 大文件下载：优先 curl（支持断点与重试），失败再用 Invoke-WebRequest 重试三次
-function Get-AssetFile($url, $out) {
-  $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
-  if ($curl) {
-    if (Test-Path $out) { Remove-Item $out -Force -ErrorAction SilentlyContinue }
-    & $curl.Source -fL -sS --retry 5 --retry-delay 2 --retry-all-errors --connect-timeout 20 --max-time 2400 -o $out $url
-    if ($LASTEXITCODE -eq 0 -and (Test-Path $out) -and (Get-Item $out).Length -gt 0) { return $true }
-    Write-Warn2 ("curl 下载失败，退出码 {0}" -f $LASTEXITCODE)
-    Remove-Item $out -Force -ErrorAction SilentlyContinue
-  }
-  for ($i = 1; $i -le 3; $i++) {
-    try {
-      Invoke-WebRequest -Uri $url -OutFile $out -UseBasicParsing
-      if ((Test-Path $out) -and (Get-Item $out).Length -gt 0) { return $true }
-    } catch {
-      Write-Warn2 ("第 {0} 次下载失败：{1}" -f $i, $_.Exception.Message)
-      Remove-Item $out -Force -ErrorAction SilentlyContinue
-      Start-Sleep -Seconds (2 * $i)
+# 大文件下载：curl 断点续传 + 多次重试；只有 SHA256 对得上才算成功
+function Get-AssetFile($url, $out, $expectedSha) {
+  $curl = (Get-Command curl.exe -ErrorAction SilentlyContinue).Source
+  if (-not $curl) { $curl = (Get-Command curl -ErrorAction SilentlyContinue).Source }
+  for ($i = 1; $i -le 12; $i++) {
+    $before = if (Test-Path $out) { (Get-Item $out).Length } else { 0 }
+    if ($curl) {
+      & $curl -fL -sS -C - --connect-timeout 20 --speed-limit 1024 --speed-time 120 -o $out $url 2>$null
+    } else {
+      try { Invoke-WebRequest -Uri $url -OutFile $out -UseBasicParsing } catch { }
     }
+    if (-not (Test-Path $out)) { Start-Sleep -Seconds 2; continue }
+    $len = (Get-Item $out).Length
+    if ($expectedSha) {
+      if ((Get-FileHash -Path $out -Algorithm SHA256).Hash.ToLower() -eq $expectedSha) { return $true }
+    } elseif ($len -gt 0 -and $len -eq $before) {
+      return $true
+    }
+    if ($len -eq $before) {
+      # 没有任何进展：可能是断点续传卡住，删掉重来
+      if ($i -ge 3) { Remove-Item $out -Force -ErrorAction SilentlyContinue }
+    }
+    Write-Warn2 ("下载未完成（第 {0}/12 次），当前 {1:N0} MB" -f $i, ($len / 1MB))
+    Start-Sleep -Seconds 2
   }
   return $false
+}
+
+# 从发布页 checksums.txt 取某个资产的期望 SHA256
+function Get-ExpectedSha($name) {
+  $sumFile = Join-Path $env:TEMP "naiwa-checksums.txt"
+  Remove-Item $sumFile -Force -ErrorAction SilentlyContinue
+  if (Get-AssetFile "$baseUrl/checksums.txt" $sumFile $null) {
+    $line = (Get-Content -Path $sumFile -Encoding UTF8) | Where-Object { $_ -match [regex]::Escape($name) } | Select-Object -First 1
+    Remove-Item $sumFile -Force -ErrorAction SilentlyContinue
+    if ($line) { return ($line.Trim() -split '\s+')[0].ToLower() }
+  }
+  return $null
 }
 
 if (-not $InstallDir) {
@@ -86,12 +104,13 @@ $running = Get-Process -Name $exeName -ErrorAction SilentlyContinue
 if ($running) {
   Write-Step "检测到正在运行的奶蛙疯宠，先关闭"
   $running | Stop-Process -Force -ErrorAction SilentlyContinue
-  Start-Sleep -Milliseconds 1200
+  Start-Sleep -Milliseconds 1500
 }
 
 # 解析安装包来源：本地文件 > 在线压缩包 > 在线便携版
 $pkg = $null
 $isZip = $false
+$expected = $null
 if ($LocalPackage) {
   if (-not (Test-Path $LocalPackage)) { throw "本地安装包不存在：$LocalPackage" }
   $pkg = $LocalPackage
@@ -100,40 +119,30 @@ if ($LocalPackage) {
 } else {
   $tmpZip = Join-Path $env:TEMP "naiwa-$Version-unpacked.zip"
   $tmpExe = Join-Path $env:TEMP "naiwa-$Version-portable.exe"
-  Write-Step "下载目录版 $zipName"
-  if (Get-AssetFile "$baseUrl/$zipName" $tmpZip) {
+  Write-Step "下载目录版 $zipName（支持断点续传）"
+  $expected = Get-ExpectedSha $zipName
+  if (Get-AssetFile "$baseUrl/$zipName" $tmpZip $expected) {
     $pkg = $tmpZip; $isZip = $true
   } else {
     Write-Warn2 "目录版下载失败，改用单文件便携版"
-    if (Get-AssetFile "$baseUrl/$portName" $tmpExe) {
+    Remove-Item $tmpZip -Force -ErrorAction SilentlyContinue
+    $expected = Get-ExpectedSha $portName
+    if (Get-AssetFile "$baseUrl/$portName" $tmpExe $expected) {
       $pkg = $tmpExe; $isZip = $false
     } else {
-      throw "安装包下载失败。可手动到 https://github.com/$Repo/releases 下载后，用 -LocalPackage 指定文件安装。"
+      throw "安装包下载失败（网络到 GitHub 资源节点不稳定）。`n可手动下载 https://github.com/$Repo/releases/download/v$Version/$zipName 后，用 -LocalPackage 指定文件安装。"
     }
   }
 }
 Write-Ok ("安装包 {0:N1} MB" -f ((Get-Item $pkg).Length / 1MB))
 
-# 校验 SHA256（在线安装且发布页提供 checksums.txt 时生效）
-if (-not $LocalPackage) {
-  $pkgName = if ($isZip) { $zipName } else { $portName }
-  $sumFile = Join-Path $env:TEMP "naiwa-$Version-checksums.txt"
-  $expected = $null
-  if (Get-AssetFile "$baseUrl/checksums.txt" $sumFile) {
-    $line = (Get-Content -Path $sumFile -Encoding UTF8) | Where-Object { $_ -match [regex]::Escape($pkgName) } | Select-Object -First 1
-    if ($line) { $expected = ($line.Trim() -split '\s+')[0].ToLower() }
-    Remove-Item $sumFile -Force -ErrorAction SilentlyContinue
-  }
-  if ($expected) {
-    $actual = (Get-FileHash -Path $pkg -Algorithm SHA256).Hash.ToLower()
-    if ($actual -ne $expected) {
-      Remove-Item $pkg -Force -ErrorAction SilentlyContinue
-      throw "SHA256 校验不通过：期望 $expected，实际 $actual"
-    }
-    Write-Ok "SHA256 校验通过"
-  } else {
-    Write-Warn2 "未取到 checksums.txt，跳过校验"
-  }
+# 本地包无法预知哈希，在线包已在下载过程中校验
+if ($LocalPackage) {
+  Write-Warn2 "本地包未做 SHA256 校验"
+} elseif ($expected) {
+  Write-Ok "SHA256 校验通过"
+} else {
+  Write-Warn2 "未取到 checksums.txt，跳过校验"
 }
 
 if ($isZip) {
@@ -147,7 +156,6 @@ if ($isZip) {
   New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
   Write-Step "解压到 $InstallDir"
   Expand-Archive -Path $pkg -DestinationPath $InstallDir -Force
-  if (-not $LocalPackage) { Remove-Item $pkg -Force -ErrorAction SilentlyContinue }
 
   if (-not (Test-Path $exePath)) {
     # 兼容压缩包内多一层目录的情况
@@ -160,6 +168,7 @@ if ($isZip) {
     }
   }
   if (-not (Test-Path $exePath)) { throw "解压后未找到 $exeName.exe，请检查安装包完整性" }
+  if (-not $LocalPackage) { Remove-Item $pkg -Force -ErrorAction SilentlyContinue }
   Write-Ok "已安装到 $exePath"
 } else {
   New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
@@ -191,7 +200,7 @@ if (-not $NoShortcut) {
 
 if (-not $NoLaunch) {
   Start-Process -FilePath $exePath -WorkingDirectory $InstallDir
-  Start-Sleep -Seconds 5
+  Start-Sleep -Seconds 6
   $p = Get-Process -Name $exeName -ErrorAction SilentlyContinue
   if ($p) { Write-Ok "奶蛙疯宠已启动（PID $($p[0].Id)）" }
   else { Write-Warn2 "进程未检测到，请手动双击 $exePath 查看" }
