@@ -30,11 +30,16 @@ powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/xjs
 .\install.ps1 -Uninstall
 ```
 
-`install.ps1` 只做四件事：从本仓库 Release 下载便携版、校验 SHA256、复制到安装目录、建快捷方式并启动。全程可读，不写注册表、不装服务。
+`install.ps1` 做四件事：从 Release 下载目录版压缩包、校验 SHA256、解包到安装目录、建快捷方式并启动。取不到压缩包时自动退回单文件便携版。全程可读，不写注册表、不装服务、不要管理员权限。
 
 ## 直接用安装包
 
-到 [Releases](https://github.com/xjsbx8/NaiwaMagicPet/releases) 下载 `Naiwa-Magic-Pet-1.2.0-Windows-x64.exe`，双击即用，退出走托盘菜单「退出奶蛙」。
+到 [Releases](https://github.com/xjsbx8/NaiwaMagicPet/releases) 下载任一版本：
+
+- `Naiwa-Magic-Pet-1.2.0-Windows-x64-unpacked.zip`：目录版，解压即用，**推荐**，启动快。
+- `Naiwa-Magic-Pet-1.2.0-Windows-x64.exe`：单文件便携版，双击运行，每次启动会先解压到临时目录，稍慢。
+
+退出走托盘菜单「退出奶蛙」。
 
 安装包没有商业代码签名，Windows 首次运行可能弹 SmartScreen，选「更多信息 → 仍要运行」。只运行自己构建或可信来源的文件。
 

@@ -33,7 +33,7 @@
    powershell -ExecutionPolicy Bypass -File $p
    ```
 
-   脚本做的事：从 Release 下载 `Naiwa-Magic-Pet-1.2.0-Windows-x64.exe` → 校验 SHA256 → 复制为安装目录下的 `奶蛙疯宠.exe` → 建桌面与开始菜单快捷方式 → 启动。不写注册表、不装服务。
+   脚本做的事：从 Release 下载 `Naiwa-Magic-Pet-1.2.0-Windows-x64-unpacked.zip` → 校验 SHA256 → 解包到安装目录 → 建桌面与开始菜单快捷方式 → 启动。取不到压缩包时自动退回单文件便携版 `Naiwa-Magic-Pet-1.2.0-Windows-x64.exe`。不写注册表、不装服务。
 
 4. **验证运行**。`install.ps1` 启动后会等 4 秒并打印 PID；助手应再独立核对一次：
 
