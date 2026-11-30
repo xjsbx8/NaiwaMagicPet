@@ -10,7 +10,6 @@
 
   默认优先安装目录版（解包到安装目录，启动快）；取不到压缩包时退回单文件便携版。
 #>
-[CmdletBinding()]
 param(
   [string]$InstallDir,
   [string]$Version = "1.2.0",
