@@ -97,7 +97,10 @@ Write-Ok ("安装包 {0:N1} MB" -f ((Get-Item $pkg).Length / 1MB))
 if (-not $LocalPackage) {
   $pkgName = if ($isZip) { $zipName } else { $portName }
   $sumTxt = $null
-  try { $sumTxt = (Invoke-WebRequest -Uri "$baseUrl/checksums.txt" -UseBasicParsing).Content } catch { $sumTxt = $null }
+  try {
+    $sumTxt = (Invoke-WebRequest -Uri "$baseUrl/checksums.txt" -UseBasicParsing).Content
+    if ($sumTxt -is [byte[]]) { $sumTxt = [Text.Encoding]::UTF8.GetString($sumTxt) }
+  } catch { $sumTxt = $null }
   $expected = $null
   if ($sumTxt) {
     $line = ($sumTxt -split "`n") | Where-Object { $_ -match [regex]::Escape($pkgName) } | Select-Object -First 1

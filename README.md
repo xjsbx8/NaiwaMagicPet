@@ -15,7 +15,7 @@
 也可以自己跑一行（Windows PowerShell，无需管理员、无需 Node）：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/xjsbx8/NaiwaMagicPet/main/install.ps1 | iex"
+powershell -ExecutionPolicy Bypass -c "iwr https://raw.githubusercontent.com/xjsbx8/NaiwaMagicPet/main/install.ps1 -OutFile $env:TEMP\naiwa-install.ps1 -UseBasicParsing; & $env:TEMP\naiwa-install.ps1"
 ```
 
 指定目录、装完不启动：
