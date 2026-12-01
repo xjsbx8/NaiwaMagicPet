@@ -13,7 +13,7 @@
 #>
 param(
   [string]$InstallDir,
-  [string]$Version = "1.2.0",
+  [string]$Version = "1.3.0",
   [string]$Repo = "xjsbx8/NaiwaMagicPet",
   [string]$LocalPackage,
   [switch]$NoShortcut,

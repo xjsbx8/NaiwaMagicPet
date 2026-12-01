@@ -23,13 +23,14 @@
     </nav>
 
     <section id="petStage" class="pet-stage">
-      <div id="characterRig" class="character-rig">
-        <canvas id="characterPose" class="character-pose pose-idle" width="1200" height="1120" role="img" aria-label="原版黄色奶蛙分层形象，小绿眼、奶白肚皮，可用手脚敲击键盘并抱肚狂笑"></canvas>
+      <canvas id="characterPose" class="scene-3d pose-idle" width="600" height="560" role="img" aria-label="真 3D 黄色奶蛙与独立键帽机械键盘，支持手脚敲击、暴走和抱肚狂笑"></canvas>
+      <div id="characterRig" class="character-rig" hidden>
+        <canvas id="characterPose2d" class="character-pose pose-idle" width="1200" height="1120" role="img" aria-label="原版黄色奶蛙 2D 回退形象"></canvas>
         <canvas id="characterFront" class="character-front" width="1200" height="1120" aria-hidden="true"></canvas>
       </div>
       <div id="faceHit" class="face-hit" aria-hidden="true"></div>
 
-      <svg id="petSvg" viewBox="0 0 600 560" aria-hidden="true">
+      <svg id="petSvg" viewBox="0 0 600 560" aria-hidden="true" hidden>
         <defs>
           <linearGradient id="keyboardBody" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="#698779"/>
@@ -79,6 +80,9 @@
   </main>
 
   <script src="shared.js"></script>
+  <script src="vendor/three.min.js"></script>
+  <script src="naiwa-outlines.js"></script>
+  <script src="scene3d.js"></script>
   <script src="original-naiwa.js"></script>
   <script src="renderer.js"></script>
 </body>

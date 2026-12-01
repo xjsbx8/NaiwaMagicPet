@@ -197,7 +197,7 @@ function showAbout() {
   dialog.showMessageBox(win, {
     type: 'info',
     title: '奶蛙疯宠',
-    message: '奶蛙疯宠 1.0.0',
+    message: '奶蛙疯宠 1.3.0 · 3D',
     detail: [
       '打字：奶蛙跟着敲迷你键盘，头顶显示最近按键。',
       '连击：1.2 秒内敲满 8 次，进入边敲边笑的暴走状态。',
@@ -206,7 +206,7 @@ function showAbout() {
       `隐私：${PAUSE_SHORTCUT} 暂停监听并隐藏。`,
       '',
       '所有输入只在本地内存中即时响应，不保存按键日志，不上传。',
-      '原创 SVG 角色与程序合成音效。非官方奶蛙作品。',
+      '本地 Three.js 真 3D 奶蛙、独立机械键帽与程序合成音效。非官方奶蛙作品。',
     ].join('\n'),
     buttons: ['知道啦'],
   });

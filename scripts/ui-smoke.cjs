@@ -30,9 +30,12 @@ app.whenReady().then(async () => {
     const expectedLimbPoses = ['pose-left-hand', 'pose-right-foot', 'pose-right-hand', 'pose-left-foot'];
     for (const expectedPose of expectedLimbPoses) {
       await win.webContents.executeJavaScript("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'q' }))");
-      await wait(35);
-      const actualPose = await win.webContents.executeJavaScript("document.getElementById('characterPose').className");
-      assert.ok(actualPose.includes(expectedPose), `键击应切换到 ${expectedPose}`);
+      const actualLimb = await win.webContents.executeJavaScript("document.getElementById('characterPose').dataset.lastLimb");
+      const expectedLimb = {
+        'pose-left-hand': 'armLeft', 'pose-right-foot': 'footRight',
+        'pose-right-hand': 'armRight', 'pose-left-foot': 'footLeft',
+      }[expectedPose];
+      assert.equal(actualLimb, expectedLimb, `键击应驱动 ${expectedLimb}`);
       await wait(145);
     }
     await wait(1300);
@@ -49,15 +52,21 @@ app.whenReady().then(async () => {
       pose: document.getElementById('characterPose').className,
       renderer: document.getElementById('characterPose').dataset.renderer,
       assets: document.getElementById('characterPose').dataset.assets,
-      videoState: document.getElementById('characterPose').dataset.videoState
+      videoState: document.getElementById('characterPose').dataset.videoState,
+      geometry: document.getElementById('characterPose').dataset.geometry,
+      keyCount: document.getElementById('characterPose').dataset.keyCount,
+      ready: document.getElementById('characterPose').dataset.ready
     })`);
     assert.equal(rage.raging, true, '八连击应进入暴走状态');
     assert.equal(rage.keycaps, 6, '按键气泡最多保留六个');
     assert.ok(rage.particles > 0, '暴走应产生笑声粒子');
     assert.ok(rage.pose.includes('pose-rage'), '暴走应播放原版边敲边笑视频');
-    assert.equal(rage.renderer, 'original-layered-naiwa', '角色应使用原版分层渲染器');
-    assert.ok(rage.assets.includes('original-body.webp') && rage.assets.includes('original-laugh.webm'), '原版身体与视频素材应已加载');
-    assert.equal(rage.videoState, 'looping', '暴走应循环播放原版狂笑视频');
+    assert.equal(rage.renderer, 'threejs-original-textured-3d', '角色应使用本地 Three.js 原版贴图 3D 渲染器');
+    assert.ok(rage.assets.includes('local-three-r160') && rage.assets.includes('original-body.webp'), '3D 引擎与原版身体贴图应已加载');
+    assert.ok(rage.geometry.includes('extruded-original-body') && rage.geometry.includes('extruded-keycaps'), '奶蛙与键帽应由真实 3D 几何体构成');
+    assert.equal(Number(rage.keyCount), 37, '3D 键盘应包含独立键帽');
+    assert.equal(rage.ready, 'true', '3D 场景应已完成首帧渲染');
+    assert.equal(rage.videoState, 'looping', '暴走应循环播放 3D 狂笑动作');
     await capture(win, 'rage');
 
     await win.webContents.executeJavaScript('window.naiwa.togglePause()');
@@ -77,7 +86,7 @@ app.whenReady().then(async () => {
     const laughing = await win.webContents.executeJavaScript("document.getElementById('app').classList.contains('is-laughing')");
     assert.equal(laughing, true, '鼠标点击应触发狂笑');
     const laughPose = await win.webContents.executeJavaScript("document.getElementById('characterPose').className");
-    assert.ok(laughPose.includes('pose-laugh'), '点击应播放原版抱肚狂笑视频');
+    assert.ok(laughPose.includes('pose-laugh'), '点击应播放 3D 抱肚狂笑动作');
     const videoState = await win.webContents.executeJavaScript("document.getElementById('characterPose').dataset.videoState");
     assert.equal(videoState, 'playing', '原版狂笑视频应正在播放');
     await capture(win, 'laugh');

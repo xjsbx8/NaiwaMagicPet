@@ -13,10 +13,24 @@
   const status = document.getElementById('status');
   const soundButton = document.getElementById('soundButton');
   const characterPose = document.getElementById('characterPose');
-  const originalRig = new window.OriginalNaiwaRig(
-    characterPose,
-    document.getElementById('characterFront'),
-  );
+  const petRig = createPetRig();
+
+  function createPetRig() {
+    if (window.Naiwa3DRig) {
+      try {
+        return new window.Naiwa3DRig(characterPose);
+      } catch (error) {
+        console.warn('WebGL 3D 初始化失败，回退到原版 2D 渲染器。', error);
+      }
+    }
+    characterPose.hidden = true;
+    document.getElementById('characterRig').hidden = false;
+    document.getElementById('petSvg').hidden = false;
+    return new window.OriginalNaiwaRig(
+      document.getElementById('characterPose2d'),
+      document.getElementById('characterFront'),
+    );
+  }
 
   const settings = { scale: 1, muted: false, typingMode: 'both', paused: false };
   const combo = new ComboTracker({ windowMs: 1200, threshold: 8, cooldownMs: 3600 });
@@ -186,13 +200,13 @@
     app.classList.add(`mode-${settings.typingMode || 'both'}`);
     soundButton.textContent = settings.muted ? '🔇' : '🔊';
     soundButton.title = settings.muted ? '打开魔性音效' : '关闭魔性音效';
-    originalRig.setMode(settings.typingMode || 'both');
+    petRig.setMode(settings.typingMode || 'both');
     audio.setMuted(Boolean(settings.muted));
-    originalRig.setMuted(Boolean(settings.muted));
+    petRig.setMuted(Boolean(settings.muted));
     if (settings.paused) {
       keyStream.replaceChildren();
       combo.reset();
-      originalRig.reset();
+      petRig.reset();
     }
   }
 
@@ -243,6 +257,7 @@
   }
 
   function highlightKey(label) {
+    if (typeof petRig.highlightKey === 'function') petRig.highlightKey(label);
     const candidates = keyElements.get(label) || keyElements.get(String(label).toUpperCase()) || [];
     candidates.forEach((group) => {
       const rect = group.tagName.toLowerCase() === 'rect' ? group : group.querySelector('rect');
@@ -275,7 +290,7 @@
 
   function animateLimb(raging, label) {
     lastLimb = chooseLimb(settings.typingMode, typingStep);
-    originalRig.strike(lastLimb, keyTarget(label, lastLimb), raging);
+    petRig.strike(lastLimb, keyTarget(label, lastLimb), raging, label);
     typingStep += 1;
   }
 
@@ -288,7 +303,7 @@
     clearTimeout(mouseTimer);
     mouseTimer = setTimeout(() => app.classList.remove('mouse-click'), 150);
     spawnParticles(now < rageUntil ? 5 : 3);
-    originalRig.playLaugh(false);
+    petRig.playLaugh(false);
     if (now - lastClickQuip > 950) {
       showSpeech(button === 'right' ? '右键也算？哈哈哈哈哈！' : randomItem(clickQuips));
       lastClickQuip = now;
@@ -329,7 +344,7 @@
     const lookY = clamp(y, -1, 1);
     document.documentElement.style.setProperty('--look-x', lookX.toFixed(3));
     document.documentElement.style.setProperty('--look-y', lookY.toFixed(3));
-    originalRig.setGaze(lookX, lookY);
+    petRig.setGaze(lookX, lookY);
   }
 
   function browserKeyLabel(event) {
@@ -363,7 +378,7 @@
       lastState = signature;
     }
 
-    originalRig.setRaging(raging);
+    petRig.setRaging(raging);
 
     if (!typing && combo.count(now) < 3) comboBadge.classList.remove('visible');
     requestAnimationFrame(animationLoop);
@@ -397,11 +412,11 @@
   });
   document.getElementById('faceHit').addEventListener('pointerenter', () => {
     app.classList.add('is-shy');
-    originalRig.setShy(true);
+    petRig.setShy(true);
   });
   document.getElementById('faceHit').addEventListener('pointerleave', () => {
     app.classList.remove('is-shy');
-    originalRig.setShy(false);
+    petRig.setShy(false);
   });
 
   window.addEventListener('keydown', (event) => {
