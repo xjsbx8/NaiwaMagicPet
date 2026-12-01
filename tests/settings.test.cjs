@@ -11,9 +11,15 @@ test('非法配置回退到安全默认值', () => {
   const value = sanitizeSettings({ scale: 99, muted: 'yes', typingMode: 'chaos', position: { x: NaN, y: 2 } });
   assert.equal(value.scale, 1);
   assert.equal(value.muted, false);
-  assert.equal(value.typingMode, 'both');
+  assert.equal(value.typingMode, 'feet');
   assert.equal(value.position, null);
   assert.equal(value.clickThrough, false);
+});
+
+test('1.3.1 将旧版默认手脚并用迁移为脚部模式，新版手动选择仍保留', () => {
+  assert.equal(sanitizeSettings({ typingMode: 'both' }).typingMode, 'feet');
+  assert.equal(sanitizeSettings({ typingMode: 'both', typingModeRevision: 2 }).typingMode, 'both');
+  assert.equal(sanitizeSettings({ typingMode: 'hands' }).typingMode, 'hands');
 });
 
 test('合法配置被保留，位置取整', () => {

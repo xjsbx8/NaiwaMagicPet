@@ -6,9 +6,9 @@
 
   const WIDTH = 600;
   const HEIGHT = 560;
-  const BODY_HEIGHT = 2.62;
+  const BODY_HEIGHT = 2.43;
   const BODY_WIDTH = BODY_HEIGHT * 468 / 567;
-  const BODY_BASE = 0.05;
+  const BODY_BASE = 0.3;
   const ARM_HEIGHT = BODY_HEIGHT * 0.65;
   const ARM_WIDTH = ARM_HEIGHT * 207 / 625;
   const UP = new THREE.Vector3(0, 1, 0);
@@ -239,7 +239,7 @@
       this.bodyFront = new THREE.MeshBasicMaterial({ map: this.bodyTexture, transparent: true, alphaTest: 0.035, side: THREE.FrontSide });
       this.bodySide = physical(0xffd64d, { transparent: true });
       this.fadeMaterials.push(this.bodyFront, this.bodySide);
-      const bodyGeometry = texturedGeometry(window.NaiwaOutlines.body, BODY_WIDTH, BODY_HEIGHT, 0.38, 0.09);
+      const bodyGeometry = texturedGeometry(window.NaiwaOutlines.body, BODY_WIDTH, BODY_HEIGHT, 0.12, 0.012);
       this.bodyShell = mesh(bodyGeometry, [this.bodyFront, this.bodySide], this.body);
       this.bodyShell.name = 'original-1.2.0-body-extrusion';
 
@@ -249,15 +249,15 @@
       this.armFronts = [relaxed, reach].map((map) => new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.035, side: THREE.FrontSide }));
       this.armSide = physical(0xffd64d, { transparent: true });
       this.fadeMaterials.push(...this.armFronts, this.armSide);
-      const armGeometry = texturedGeometry(window.NaiwaOutlines.arm, ARM_WIDTH, ARM_HEIGHT, 0.1, 0.012, 'top');
+      const armGeometry = texturedGeometry(window.NaiwaOutlines.arm, ARM_WIDTH, ARM_HEIGHT, 0.04, 0.004, 'top');
       this.arms = [-1, 1].map((side) => {
         const pivot = new THREE.Group();
-        pivot.position.set(side * 0.68, BODY_BASE + ARM_HEIGHT, 0.45);
+        pivot.position.set(side * 0.63, BODY_BASE + ARM_HEIGHT + 0.17, 0.08);
         pivot.scale.x = side < 0 ? 1 : -1;
         this.root.add(pivot);
         const item = mesh(armGeometry, [this.armFronts[0], this.armSide], pivot);
         item.name = side < 0 ? 'original-left-arm' : 'original-right-arm';
-        return { side, pivot, item, restZ: 0.45 };
+        return { side, pivot, item, restZ: 0.08 };
       });
       this.createFeet();
 
@@ -282,6 +282,9 @@
     }
 
     createFeet() {
+      const legGeometry = new THREE.CylinderGeometry(0.1, 0.14, 1, 12);
+      const legMaterial = physical(0xe6ad43, { transparent: true, roughness: 0.62 });
+      this.fadeMaterials.push(legMaterial);
       this.feet = FOOT_CROPS.map((crop, index) => {
         const [x0, y0, x1, y1] = crop;
         const canvas = document.createElement('canvas');
@@ -294,10 +297,14 @@
         const width = (x1 - x0) / 468 * BODY_WIDTH;
         const height = (y1 - y0) / 567 * BODY_HEIGHT;
         const outline = index === 0 ? window.NaiwaOutlines.footLeft : window.NaiwaOutlines.footRight;
-        const item = mesh(texturedGeometry(outline, width, height, 0.12, 0.025), [front, sideMaterial], this.root);
+        this.fadeMaterials.push(front, sideMaterial);
+        const item = mesh(texturedGeometry(outline, width, height, 0.08, 0.008), [front, sideMaterial], this.root);
         item.visible = false;
-        const rest = new THREE.Vector3(((x0 + x1) / 2 / 468 - 0.5) * BODY_WIDTH, BODY_BASE + (1 - (y0 + y1) / 2 / 567) * BODY_HEIGHT, 0.31);
-        return { item, canvas, texture, rest, crop, side: index === 0 ? -1 : 1 };
+        const leg = mesh(legGeometry, legMaterial, this.root);
+        leg.name = index === 0 ? 'original-left-leg-connection' : 'original-right-leg-connection';
+        leg.visible = false;
+        const rest = new THREE.Vector3(((x0 + x1) / 2 / 468 - 0.5) * BODY_WIDTH, BODY_BASE + (1 - (y0 + y1) / 2 / 567) * BODY_HEIGHT, 0.11);
+        return { item, leg, canvas, texture, rest, crop, height, side: index === 0 ? -1 : 1 };
       });
     }
 
@@ -411,12 +418,12 @@
 
     keyPosition(label, side) {
       const entry = this.keys.get(this.normalizeLabel(label));
-      return entry ? new THREE.Vector3(entry.group.position.x + this.keyboard.position.x, entry.group.position.y + this.keyboard.position.y + 0.15, entry.group.position.z) : new THREE.Vector3(side * 0.65, 0.72, 1.55);
+      return entry ? new THREE.Vector3(entry.group.position.x + this.keyboard.position.x, entry.group.position.y + this.keyboard.position.y + 0.15, entry.group.position.z + this.keyboard.position.z) : new THREE.Vector3(side * 0.65, 0.72, 1.55);
     }
 
     strike(limb, target, raging = false, label = '') {
       const side = /Left/i.test(limb) ? 0 : 1;
-      const strike = { target: this.keyPosition(label, side === 0 ? -1 : 1), startedAt: performance.now(), duration: raging ? 260 : 370 };
+      const strike = { id: (this.strikeSerial = (this.strikeSerial || 0) + 1), label, target: this.keyPosition(label, side === 0 ? -1 : 1), startedAt: performance.now(), duration: raging ? 340 : 560 };
       (/foot/i.test(limb) ? this.footStrikes : this.handStrikes)[side] = strike;
       this.lastLimb = limb;
       this.canvas.dataset.lastLimb = limb;
@@ -471,7 +478,7 @@
       const attack = Math.min(105, strike.duration * 0.3);
       const release = Math.min(175, strike.duration * 0.48);
       const linear = elapsed < attack ? elapsed / attack : (strike.duration - elapsed) / release;
-      return { target: strike.target, reach: smooth(linear) };
+      return { id: strike.id, label: strike.label, target: strike.target, reach: smooth(linear) };
     }
 
     warpEye(eye, layer, dx, dy) {
@@ -553,6 +560,8 @@
       this.arms.forEach((arm, index) => {
         const active = hands[index];
         const reach = active ? active.reach : 0;
+        const moveReach = smooth(Math.max(0, Math.min(1, (reach - 0.12) / 0.88)));
+        const depthReach = smooth(Math.min(1, reach / 0.32));
         const restAngle = arm.side * 0.08;
         let angle = restAngle;
         let lengthScale = 1;
@@ -560,13 +569,19 @@
           const dx = active.target.x - arm.pivot.position.x;
           const dy = active.target.y - arm.pivot.position.y;
           const targetAngle = Math.atan2(dx, -dy);
-          angle = restAngle + (targetAngle - restAngle) * reach;
-          lengthScale = 1 + (Math.hypot(dx, dy) / ARM_HEIGHT - 1) * reach;
+          angle = restAngle + (targetAngle - restAngle) * moveReach;
+          lengthScale = 1 + (Math.hypot(dx, dy) / ARM_HEIGHT - 1) * moveReach;
         }
         arm.pivot.rotation.z = angle;
         arm.pivot.scale.y = lengthScale;
-        arm.pivot.position.z = arm.restZ + reach * 0.72;
+        arm.pivot.position.z = THREE.MathUtils.lerp(arm.restZ, active ? active.target.z + 0.14 : arm.restZ, depthReach);
+        arm.item.position.z = depthReach * 0.04;
         arm.item.material[0] = this.armFronts[reach > 0.5 ? 1 : 0];
+        if (active && reach > 0.7 && active.id === this.strikeSerial) {
+          this.canvas.dataset.lastHandContactId = String(active.id);
+          this.canvas.dataset.lastHandContact = active.label;
+          this.canvas.dataset.lastHandClearance = (arm.pivot.position.z + arm.item.position.z - active.target.z).toFixed(3);
+        }
       });
     }
 
@@ -576,11 +591,30 @@
         const foot = this.feet[index];
         const reach = active ? active.reach : 0;
         foot.item.visible = Boolean(active) && this.laughAmount < 0.8;
+        foot.leg.visible = foot.item.visible;
         if (active) {
-          foot.item.position.copy(foot.rest).lerp(active.target, reach);
+          const moveReach = smooth(Math.max(0, Math.min(1, (reach - 0.12) / 0.88)));
+          const depthReach = smooth(Math.min(1, reach / 0.32));
+          foot.item.position.copy(foot.rest).lerp(active.target, moveReach);
           foot.item.position.y += 0.14 + Math.sin(reach * Math.PI) * 0.16;
-          foot.item.position.z = 0.31 + reach * 0.82;
+          foot.item.position.z = THREE.MathUtils.lerp(foot.rest.z, active.target.z + 0.14, depthReach);
           foot.item.rotation.z = foot.side * 0.08 * reach;
+          const legStart = foot.rest.clone();
+          legStart.y += foot.height * 0.34;
+          legStart.z = foot.rest.z + 0.04;
+          const legEnd = foot.item.position.clone();
+          legEnd.y += foot.height * 0.12;
+          legEnd.z -= 0.04;
+          const direction = legEnd.clone().sub(legStart);
+          const length = Math.max(0.001, direction.length());
+          foot.leg.position.copy(legStart).add(legEnd).multiplyScalar(0.5);
+          foot.leg.scale.set(1, length, 1);
+          foot.leg.quaternion.setFromUnitVectors(UP, direction.normalize());
+          if (reach > 0.7 && active.id === this.strikeSerial) {
+            this.canvas.dataset.lastFootContactId = String(active.id);
+            this.canvas.dataset.lastFootContact = active.label;
+            this.canvas.dataset.lastFootClearance = (foot.item.position.z - active.target.z).toFixed(3);
+          }
         } else foot.item.position.copy(foot.rest);
         const hidden = Boolean(active);
         if (hidden !== this.hiddenFeet[index]) { this.hiddenFeet[index] = hidden; clipChanged = true; }

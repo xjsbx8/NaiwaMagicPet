@@ -95,7 +95,7 @@ function setScale(scale) {
 
 function setTypingMode(typingMode) {
   if (!TYPING_MODES.includes(typingMode)) return;
-  settings = store.update({ typingMode });
+  settings = store.update({ typingMode, typingModeRevision: 2 });
   store.save();
   sendSettings();
   refreshMenus();
@@ -197,7 +197,7 @@ function showAbout() {
   dialog.showMessageBox(win, {
     type: 'info',
     title: '奶蛙疯宠',
-    message: '奶蛙疯宠 1.3.0 · 3D',
+    message: '奶蛙疯宠 1.3.1 · 3D',
     detail: [
       '打字：奶蛙跟着敲迷你键盘，头顶显示最近按键。',
       '连击：1.2 秒内敲满 8 次，进入边敲边笑的暴走状态。',

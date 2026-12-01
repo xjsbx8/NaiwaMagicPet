@@ -14,6 +14,7 @@
   const soundButton = document.getElementById('soundButton');
   const characterPose = document.getElementById('characterPose');
   const petRig = createPetRig();
+  Object.defineProperty(characterPose, '__rig', { value: petRig });
 
   function createPetRig() {
     if (window.Naiwa3DRig) {
@@ -32,7 +33,7 @@
     );
   }
 
-  const settings = { scale: 1, muted: false, typingMode: 'both', paused: false };
+  const settings = { scale: 1, muted: false, typingMode: 'feet', paused: false };
   const combo = new ComboTracker({ windowMs: 1200, threshold: 8, cooldownMs: 3600 });
   const keyElements = new Map();
   const laughWords = ['哈', '呱', '嘿', '吼', 'HA', '嘎'];
@@ -197,10 +198,10 @@
     Object.assign(settings, next);
     document.documentElement.style.setProperty('--scale', settings.scale || 1);
     app.classList.remove('mode-hands', 'mode-feet', 'mode-both');
-    app.classList.add(`mode-${settings.typingMode || 'both'}`);
+    app.classList.add(`mode-${settings.typingMode || 'feet'}`);
     soundButton.textContent = settings.muted ? '🔇' : '🔊';
     soundButton.title = settings.muted ? '打开魔性音效' : '关闭魔性音效';
-    petRig.setMode(settings.typingMode || 'both');
+    petRig.setMode(settings.typingMode || 'feet');
     audio.setMuted(Boolean(settings.muted));
     petRig.setMuted(Boolean(settings.muted));
     if (settings.paused) {

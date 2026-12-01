@@ -8,7 +8,7 @@
 | --- | --- |
 | 仓库 | `xjsbx8/NaiwaMagicPet` |
 | 程序名 | 奶蛙疯宠（进程名 `奶蛙疯宠`，主程序 `奶蛙疯宠.exe`） |
-| 版本 | 1.3.0 |
+| 版本 | 1.3.1 |
 | 平台 | Windows 10/11 x64 |
 | 运行依赖 | 无。安装包自带 Electron 运行时，不需要 Node、不需要管理员权限 |
 | 默认安装目录 | `D:\app\NaiwaMagicPet`；无 D 盘时 `%LOCALAPPDATA%\NaiwaMagicPet` |
@@ -33,7 +33,7 @@
    powershell -ExecutionPolicy Bypass -File $p
    ```
 
-   脚本做的事：从 Release 下载 `Naiwa-Magic-Pet-1.3.0-Windows-x64-unpacked.zip` → 校验 SHA256 → 解包到安装目录 → 建桌面与开始菜单快捷方式 → 启动。取不到压缩包时自动退回单文件便携版 `Naiwa-Magic-Pet-1.3.0-Windows-x64.exe`。不写注册表、不装服务。
+   脚本做的事：从 Release 下载 `Naiwa-Magic-Pet-1.3.1-Windows-x64-unpacked.zip` → 校验 SHA256 → 解包到安装目录 → 建桌面与开始菜单快捷方式 → 启动。取不到压缩包时自动退回单文件便携版 `Naiwa-Magic-Pet-1.3.1-Windows-x64.exe`。不写注册表、不装服务。
 
 4. **验证运行**。`install.ps1` 启动后会等 4 秒并打印 PID；助手应再独立核对一次：
 
@@ -50,7 +50,7 @@
 | 参数 | 说明 |
 | --- | --- |
 | `-InstallDir <path>` | 安装目录，默认 `D:\app\NaiwaMagicPet` 或 `%LOCALAPPDATA%\NaiwaMagicPet` |
-| `-Version <x.y.z>` | 安装版本，默认 `1.3.0` |
+| `-Version <x.y.z>` | 安装版本，默认 `1.3.1` |
 | `-NoShortcut` | 不建快捷方式（服务器、无人值守场景） |
 | `-NoLaunch` | 装完不启动 |
 | `-Uninstall` | 卸载：结束进程、删快捷方式、删安装目录与配置 |

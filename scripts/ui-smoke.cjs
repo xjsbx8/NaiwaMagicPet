@@ -26,18 +26,85 @@ app.whenReady().then(async () => {
     const resources = await win.webContents.executeJavaScript("performance.getEntriesByType('resource').map(entry => ({ name: entry.name, duration: entry.duration }))");
     await fs.promises.writeFile(path.join(output, 'resources.json'), JSON.stringify(resources, null, 2));
     await capture(win, 'idle');
+    const initialState = await win.webContents.executeJavaScript('window.naiwa.getState()');
+    assert.equal(initialState.typingMode, 'feet', '1.3.1 默认应只用脚敲键盘');
 
-    const expectedLimbPoses = ['pose-left-hand', 'pose-right-foot', 'pose-right-hand', 'pose-left-foot'];
-    for (const expectedPose of expectedLimbPoses) {
-      await win.webContents.executeJavaScript("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'q' }))");
+    const footChecks = [
+      { key: 'q', limb: 'footLeft' },
+      { key: 'z', limb: 'footRight' },
+      { key: 'q', limb: 'footLeft' },
+      { key: 'z', limb: 'footRight' },
+    ];
+    const contacts = [];
+    for (const check of footChecks) {
+      await win.webContents.executeJavaScript("delete document.getElementById('characterPose').dataset.lastFootContactId");
+      await win.webContents.executeJavaScript(`window.dispatchEvent(new KeyboardEvent('keydown', { key: '${check.key}' }))`);
+      await win.webContents.executeJavaScript(`(() => {
+        const rig = document.getElementById('characterPose').__rig;
+        const strike = [...rig.footStrikes, ...rig.handStrikes].find(item => item && item.id === rig.strikeSerial);
+        if (strike) { strike.duration = 1600; strike.startedAt = performance.now(); }
+      })()`);
       const actualLimb = await win.webContents.executeJavaScript("document.getElementById('characterPose').dataset.lastLimb");
-      const expectedLimb = {
-        'pose-left-hand': 'armLeft', 'pose-right-foot': 'footRight',
-        'pose-right-hand': 'armRight', 'pose-left-foot': 'footLeft',
-      }[expectedPose];
-      assert.equal(actualLimb, expectedLimb, `键击应驱动 ${expectedLimb}`);
-      await wait(145);
+      assert.equal(actualLimb, check.limb, `默认应由 ${check.limb} 敲键`);
+      let contact;
+      for (let attempt = 0; attempt < 30; attempt += 1) {
+        await wait(40);
+        contact = await win.webContents.executeJavaScript(`(() => {
+          const data = document.getElementById('characterPose').dataset;
+          return data.lastFootContactId ? { label: data.lastFootContact, clearance: Number(data.lastFootClearance) } : null;
+        })()`);
+        if (contact) break;
+      }
+      assert.ok(contact, `${check.key.toUpperCase()} 键应检测到脚部接触`);
+      assert.equal(contact.label, check.key.toUpperCase(), '脚部应跟随实际键帽标签');
+      assert.ok(contact.clearance >= 0.1, `${check.key.toUpperCase()} 键接触时脚部必须位于键帽前方，不能穿模`);
+      contacts.push({ key: check.key.toUpperCase(), limb: check.limb, ...contact });
+      await wait(120);
     }
+    await wait(650);
+    await win.webContents.executeJavaScript(`(() => {
+      const rig = document.getElementById('characterPose').__rig;
+      rig.footStrikes.fill(null);
+      rig.handStrikes.fill(null);
+    })()`);
+    await wait(120);
+    await win.webContents.executeJavaScript("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'q' }))");
+    await win.webContents.executeJavaScript(`(() => {
+      const rig = document.getElementById('characterPose').__rig;
+      const strike = rig.footStrikes[0];
+      strike.duration = 10000;
+      strike.startedAt = performance.now() - 200;
+    })()`);
+    await wait(120);
+    const visualFoot = await win.webContents.executeJavaScript(`(() => {
+      const rig = document.getElementById('characterPose').__rig;
+      return { active: Boolean(rig.footStrikes[0]), visible: rig.feet[0].item.visible, legVisible: rig.feet[0].leg.visible, position: rig.feet[0].item.position.toArray() };
+    })()`);
+    assert.ok(visualFoot.active && visualFoot.visible && visualFoot.legVisible, '定格时脚趾与腿腕连接应实际可见');
+    await win.webContents.executeJavaScript('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+    await capture(win, 'typing-foot');
+    await win.webContents.executeJavaScript("document.getElementById('characterPose').__rig.footStrikes.fill(null)");
+    await wait(120);
+    await win.webContents.executeJavaScript(`(() => {
+      const rig = document.getElementById('characterPose').__rig;
+      delete rig.canvas.dataset.lastHandContactId;
+      rig.strike('armLeft', null, false, 'Z');
+      rig.handStrikes[0].duration = 1600;
+      rig.handStrikes[0].startedAt = performance.now();
+    })()`);
+    let handContact;
+    for (let attempt = 0; attempt < 30; attempt += 1) {
+      await wait(40);
+      handContact = await win.webContents.executeJavaScript(`(() => {
+        const data = document.getElementById('characterPose').dataset;
+        return data.lastHandContactId ? { label: data.lastHandContact, clearance: Number(data.lastHandClearance) } : null;
+      })()`);
+      if (handContact) break;
+    }
+    assert.ok(handContact, '手动切换到手部模式后也应检测到接触');
+    assert.equal(handContact.label, 'Z');
+    assert.ok(handContact.clearance >= 0.14, '手部接触近排键时也不能穿模');
+    await win.webContents.executeJavaScript("document.getElementById('characterPose').__rig.handStrikes.fill(null)");
     await wait(1300);
 
     await win.webContents.executeJavaScript(`(() => {
@@ -67,6 +134,12 @@ app.whenReady().then(async () => {
     assert.equal(Number(rage.keyCount), 37, '3D 键盘应包含独立键帽');
     assert.equal(rage.ready, 'true', '3D 场景应已完成首帧渲染');
     assert.equal(rage.videoState, 'looping', '暴走应循环播放 3D 狂笑动作');
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      const blend = await win.webContents.executeJavaScript("document.getElementById('characterPose').__rig.laughAmount");
+      if (blend > 0.9) break;
+      await wait(50);
+    }
+    assert.ok(await win.webContents.executeJavaScript("document.getElementById('characterPose').__rig.laughAmount > 0.9"), '暴走截图应显示完整原版狂笑形象');
     await capture(win, 'rage');
 
     await win.webContents.executeJavaScript('window.naiwa.togglePause()');
@@ -96,7 +169,7 @@ app.whenReady().then(async () => {
     const mutedState = await win.webContents.executeJavaScript('window.naiwa.getState()');
     assert.equal(mutedState.muted, true, '静音设置应同步到主进程');
 
-    const result = { ok: true, rage, paused: true, resumed: true, laughing, muted: true };
+    const result = { ok: true, typingMode: initialState.typingMode, contacts, visualFoot, handContact, rage, paused: true, resumed: true, laughing, muted: true };
     await fs.promises.writeFile(path.join(output, 'ui-result.json'), JSON.stringify(result, null, 2));
     console.log(JSON.stringify(result));
     app.quit();

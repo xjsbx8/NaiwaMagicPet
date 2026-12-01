@@ -8,7 +8,8 @@ const TYPING_MODES = Object.freeze(['hands', 'feet', 'both']);
 const DEFAULT_SETTINGS = Object.freeze({
   scale: 1,
   muted: false,
-  typingMode: 'both',
+  typingMode: 'feet',
+  typingModeRevision: 2,
   alwaysOnTop: true,
   clickThrough: false,
   position: null,
@@ -19,10 +20,12 @@ function sanitizeSettings(input = {}) {
   const position = value.position && Number.isFinite(value.position.x) && Number.isFinite(value.position.y)
     ? { x: Math.round(value.position.x), y: Math.round(value.position.y) }
     : null;
+  const legacyBoth = value.typingMode === 'both' && value.typingModeRevision !== 2;
   return {
     scale: SCALES.includes(value.scale) ? value.scale : DEFAULT_SETTINGS.scale,
     muted: typeof value.muted === 'boolean' ? value.muted : DEFAULT_SETTINGS.muted,
-    typingMode: TYPING_MODES.includes(value.typingMode) ? value.typingMode : DEFAULT_SETTINGS.typingMode,
+    typingMode: legacyBoth ? 'feet' : (TYPING_MODES.includes(value.typingMode) ? value.typingMode : DEFAULT_SETTINGS.typingMode),
+    typingModeRevision: 2,
     alwaysOnTop: typeof value.alwaysOnTop === 'boolean' ? value.alwaysOnTop : DEFAULT_SETTINGS.alwaysOnTop,
     clickThrough: typeof value.clickThrough === 'boolean' ? value.clickThrough : DEFAULT_SETTINGS.clickThrough,
     position,

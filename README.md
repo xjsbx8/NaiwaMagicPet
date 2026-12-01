@@ -2,7 +2,7 @@
 
 一只会跟着你敲键盘、点鼠标，随时可能笑到失控的 Windows 3D 桌宠。窗口全透明、无边框、不抢焦点，输入只驱动动画，不记录、不上传。
 
-<img src="screenshots/01-idle.png" width="240" alt="待机"> <img src="screenshots/02-rage.png" width="240" alt="暴走"> <img src="screenshots/03-laugh.png" width="240" alt="狂笑">
+<img src="screenshots/01-idle.png" width="210" alt="待机"> <img src="screenshots/04-foot-typing.png" width="210" alt="脚部敲键"> <img src="screenshots/02-rage.png" width="210" alt="暴走"> <img src="screenshots/03-laugh.png" width="210" alt="狂笑">
 
 ## 一句话安装（交给 AI 助手）
 
@@ -36,16 +36,18 @@ powershell -ExecutionPolicy Bypass -c "iwr https://raw.githubusercontent.com/xjs
 
 到 [Releases](https://github.com/xjsbx8/NaiwaMagicPet/releases) 下载任一版本：
 
-- `Naiwa-Magic-Pet-1.3.0-Windows-x64-unpacked.zip`：目录版，解压即用，**推荐**，启动快。
-- `Naiwa-Magic-Pet-1.3.0-Windows-x64.exe`：单文件便携版，双击运行，每次启动会先解压到临时目录，稍慢。
+- `Naiwa-Magic-Pet-1.3.1-Windows-x64-unpacked.zip`：目录版，解压即用，**推荐**，启动快。
+- `Naiwa-Magic-Pet-1.3.1-Windows-x64.exe`：单文件便携版，双击运行，每次启动会先解压到临时目录，稍慢。
 
 退出走托盘菜单「退出奶蛙」。
 
 安装包没有商业代码签名，Windows 首次运行可能弹 SmartScreen，选「更多信息 → 仍要运行」。只运行自己构建或可信来源的文件。
 
-## 1.3.0：真 3D 场景
+## 1.3.1：原版完整形象与防穿模
 
 - 奶蛙直接沿用 1.2.0 原版身体、闭眼、手臂和狂笑素材；从透明通道提取轮廓并生成有厚度的 3D 网格，保留原眼睛、短横嘴、奶白肚皮、大腿和脚趾，不重新设计形象。
+- 默认只用双脚交替敲键；双手待机时垂在脚背上方，双脚完整露出。旧版默认“手脚并用”配置升级后迁移为脚部模式，之后仍可从菜单手动切换。
+- 手脚采用“先抬到键帽前方，再伸向键位”的运动路径，按每个键帽的实际前后深度计算接触位置；脚腕与脚趾保持连接，避免近排键穿插和脚部贴图断裂。
 - 手臂、脚部与身体位于真实 3D 空间，支持按键驱动、视线偏移和眨眼；狂笑继续使用原版透明动作与音轨。
 - 键盘包含 37 个独立挤出键帽、文字贴图、机械轴座与轴心；按键会下沉并发光，奶蛙的手脚朝对应键位运动。
 - 使用本地 Three.js、物理材质、三点布光、柔和接触阴影与 3D 粒子；不访问外部 CDN。
@@ -55,7 +57,7 @@ powershell -ExecutionPolicy Bypass -c "iwr https://raw.githubusercontent.com/xjs
 
 | 操作 | 效果 |
 | --- | --- |
-| 打字 | 手脚朝对应键帽伸，迷你键盘跟着亮，头顶只留最近 6 个按键气泡 |
+| 打字 | 默认双脚交替敲对应键帽，迷你键盘跟着亮，头顶只留最近 6 个按键气泡 |
 | 点击鼠标 | 3D 奶蛙抱肚后仰、张嘴狂笑，鼠标按键同步下沉 |
 | 1.2 秒内敲满 8 次 | 约 3.2 秒暴走：狂笑循环、彩虹残影、笑声粒子、随机怪话 |
 | 双击奶蛙 | 直接进入暴走 |
@@ -82,9 +84,9 @@ npm run demo
 ## 构建与测试
 
 ```powershell
-npm test        # 12 项逻辑测试
+npm test        # 13 项逻辑测试
 npm run check   # 语法检查
-npm run test:ui # 真实 Electron 窗口自动化 + 三张透明通道截图
+npm run test:ui # 真实 Electron 窗口自动化 + 四张透明通道截图 + 手脚接触深度断言
 npm run dist:win
 ```
 
@@ -108,6 +110,6 @@ npm run dist:win
 
 代码以 **GPL-3.0-only** 发布，见 [`LICENSE`](LICENSE)。
 
-默认 3D 角色由本项目程序化建模。2D 回退模式使用角色素材（`assets/original-body.webp`、`original-blink.webp`、`original-arm-relaxed.webp`、`original-arm-reach.webp`、`original-laugh.webm`），取自奶蛙桌宠 4.7.7 官方安装包，仅用于本参考实现，**权利归原权利人，不随本项目 GPL 授权转移**。动画代码为独立实现，没有整体复制原版前端程序。这是非官方、非商业的粉丝向项目，与奶蛙品牌方无关。详见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
+3D 与 2D 回退模式均使用角色素材（`assets/original-body.webp`、`original-blink.webp`、`original-arm-relaxed.webp`、`original-arm-reach.webp`、`original-laugh.webm`），取自奶蛙桌宠 4.7.7 官方安装包；3D 模式仅沿原贴图透明轮廓生成厚度，不重新绘制角色。素材仅用于本参考实现，**权利归原权利人，不随本项目 GPL 授权转移**。动画代码为独立实现，没有整体复制原版前端程序。这是非官方、非商业的粉丝向项目，与奶蛙品牌方无关。详见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
 
 输入驱动结构参考 [BongoCat](https://github.com/ayangweb/BongoCat) 思路，全局输入依赖 [uiohook-napi](https://github.com/SnosMe/uiohook-napi)（MIT）与 [libuiohook](https://github.com/kwhat/libuiohook)（GPL/LGPL），3D 渲染使用 [Three.js](https://threejs.org/)（MIT），许可文本在 `licenses/`。
